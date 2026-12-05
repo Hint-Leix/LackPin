@@ -44,8 +44,12 @@ internal sealed class EdgeTravel {
 internal class Overlay:NativeWindow,IDisposable {
  internal readonly IntPtr Target; readonly Engine e; public Rectangle Box; public bool On,Down,Hot,Floating; public float Alpha,State,Hover; Point origin; bool dark; long lastTheme=-10000;
  internal readonly Fade Visibility=new Fade(), Highlight=new Fade();
- internal readonly EdgeTravel Travel=new EdgeTravel();internal bool Pop;internal float Lift;
- internal Rectangle VisibleBox {get{if(!Pop)return Box;int seam=Math.Max(1,(int)Math.Round(Box.Height*.055)),height=Math.Max(0,Math.Min(Box.Height,(int)Math.Round((Box.Height-seam)*Lift)));return new Rectangle(Box.X,Box.Bottom-height,Box.Width,height);}}
+ internal readonly EdgeTravel Travel=new EdgeTravel();internal bool Pop,FromAbove;internal float Lift;
+ // For a maximized window use the monitor's usable top edge, not desktop Y=0.
+ // Move the intact button down from outside that edge and expose only its visible rows.
+ internal int DropOffset {get{return (int)Math.Round((Box.Height+Math.Max(1,Box.Height/8))*Lift)-Box.Height;}}
+ internal int SourceY {get{return FromAbove?Math.Min(Box.Height,Math.Max(0,-DropOffset)):0;}}
+ internal Rectangle VisibleBox {get{if(!Pop)return Box;if(FromAbove){int y=DropOffset;return new Rectangle(Box.X,Box.Y+Math.Max(0,y),Box.Width,Box.Height-SourceY);}int seam=Math.Max(1,(int)Math.Round(Box.Height*.055)),height=Math.Max(0,Math.Min(Box.Height,(int)Math.Round((Box.Height-seam)*Lift)));return new Rectangle(Box.X,Box.Bottom-height,Box.Width,height);}}
  public Overlay(Engine engine,IntPtr target,bool pinned){e=engine;Target=target;State=pinned?1:0;CreateHandle(new CreateParams{Caption="LackPin Overlay",Style=unchecked((int)0x80000000),ExStyle=W.TOOL|W.NOACTSTYLE|W.LAYER});}
  public void Stop(){if(On)W.ShowWindow(Handle,0);On=false;Alpha=Hover=Lift=0;Travel.Reset();Hot=false;Visibility.Reset();Highlight.Reset();if(Down){Down=false;if(W.GetCapture()==Handle)W.ReleaseCapture();}}
  public void Order(bool pin){if(W.Pinned(Handle)!=pin)W.SetWindowPos(Handle,pin?W.Top:W.NotTop,0,0,0,0,W.NOACT|W.NOMOVE|W.NOSIZE|W.NOOWNER);
@@ -68,7 +72,7 @@ internal class Overlay:NativeWindow,IDisposable {
 #endif
    var screen=W.GetDC(IntPtr.Zero);var mem=W.CreateCompatibleDC(screen);var hb=bm.GetHbitmap(Color.FromArgb(0));var old=W.SelectObject(mem,hb);
    try{// Crop the full-size artwork rather than scaling it. Hidden pixels have no native hit area.
-    var p=new W.Pt(visible.X,visible.Y);var sz=new W.Sz(visible.Width,visible.Height);var src=new W.Pt(0,0);var blend=new W.Blend{op=0,alpha=(byte)(255*Math.Max(0,Math.Min(1,Alpha))),format=1};W.UpdateLayeredWindow(Handle,screen,ref p,ref sz,mem,ref src,0,ref blend,2);}finally{W.SelectObject(mem,old);W.DeleteObject(hb);W.DeleteDC(mem);W.ReleaseDC(IntPtr.Zero,screen);}}
+    var p=new W.Pt(visible.X,visible.Y);var sz=new W.Sz(visible.Width,visible.Height);var src=new W.Pt(0,SourceY);var blend=new W.Blend{op=0,alpha=(byte)(255*Math.Max(0,Math.Min(1,Alpha))),format=1};W.UpdateLayeredWindow(Handle,screen,ref p,ref sz,mem,ref src,0,ref blend,2);}finally{W.SelectObject(mem,old);W.DeleteObject(hb);W.DeleteDC(mem);W.ReleaseDC(IntPtr.Zero,screen);}}
   if(!On){W.ShowWindow(Handle,8);On=true;Order(W.Pinned(Target));}
  }
  protected override void WndProc(ref Message m){switch(m.Msg){case 0x21:m.Result=(IntPtr)3;return;case 0x84:m.Result=(IntPtr)1;return;

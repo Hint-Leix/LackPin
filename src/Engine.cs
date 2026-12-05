@@ -70,7 +70,7 @@ internal class Engine:ApplicationContext {
    if(!want&&!t.Win.IsEmpty&&t.Win!=rect){if(t.O!=null)t.O.Stop();t.HoverBand=false;continue;}
    if(!want&&(t.O==null||!t.O.On)){if(t.O!=null)t.O.Stop();t.HoverBand=false;continue;}
    if(want&&(now-t.Validate>(pin?550:280)||t.Win!=rect||(!t.HoverBand&&over))){t.Validate=now;t.Win=rect;int bh=Limit(bandH-W.D(3,s),W.D(16,s),W.D(27,s)),bw=Limit(bandH+W.D(3,s),W.D(22,s),W.D(33,s));int yy=top+(bandH-bh)/2;
-    t.UsePop=t.Custom||W.ClientCoversCaption(t.H,rect,s);
+    t.UsePop=zoom||t.Custom||W.ClientCoversCaption(t.H,rect,s);
     int safeLeft=rect.Left+W.D(40,s);if(!t.UsePop)safeLeft+=MeasureCaption(W.Title(t.H));
     int cx=rect.Left+(rect.Width-bw)/2, right=end-bw-W.D(7,s);Rectangle found=Rectangle.Empty;int slot=0;
     // The draggable area may be below the resize strip or between tabs, not exactly at either of two fixed points.
@@ -82,8 +82,8 @@ internal class Engine:ApplicationContext {
      }
     }
     if(found.IsEmpty){int h=W.D(26,s),w=W.D(34,s);int x=rect.Left+(rect.Width-w)/2;var outside=new Rectangle(x,rect.Top-h,w,h);
-     if(rect.Width>W.D(100,s)&&work.Contains(outside)){found=outside;slot=1;}
-     else if(rect.Width>W.D(160,s)){var inside=new Rectangle(x,rect.Top+W.D(16,s),w,h);if(work.Contains(inside)){found=inside;slot=2;}}
+     if(!zoom&&rect.Width>W.D(100,s)&&work.Contains(outside)){found=outside;slot=1;}
+     else if(rect.Width>W.D(160,s)){var inside=new Rectangle(x,zoom?work.Top:rect.Top+W.D(16,s),w,h);if(work.Contains(inside)){found=inside;slot=2;}}
     }
     if(t.Slot!=slot||t.Pos!=found){if(t.Slot!=slot&&t.O!=null)t.O.Stop();t.Revealed=false;t.EdgeSince=-1;}t.Slot=slot;t.Pos=found;}
    // In an unrecognised maximized title bar, reveal a temporary chip only on deliberate top-centre dwell.
@@ -92,7 +92,7 @@ internal class Engine:ApplicationContext {
     if(arm){if(t.EdgeSince<0)t.EdgeSince=now;if(now-t.EdgeSince>=450)t.Revealed=true;}else{t.EdgeSince=-1;if(!bridge&&!onChip)t.Revealed=false;}
     over=t.Revealed&&(onChip||arm||bridge);want=over||(t.O!=null&&t.O.Down);
    }else if(t.Slot==1){want=over||(t.O!=null&&t.O.Down);}
-   t.HoverBand=detectedOver;if(t.Pos.IsEmpty){if(t.O!=null)t.O.Stop();continue;}if(t.O==null)t.O=new Overlay(this,t.H,pin);var o=t.O;bool relocate=o.Box!=t.Pos||o.Floating!=(t.Slot!=0);bool pop=t.UsePop&&t.Slot!=0;if(o.Pop!=pop){o.Stop();relocate=true;}o.Box=t.Pos;o.Floating=t.Slot!=0;o.Pop=pop;
+   t.HoverBand=detectedOver;if(t.Pos.IsEmpty){if(t.O!=null)t.O.Stop();continue;}if(t.O==null)t.O=new Overlay(this,t.H,pin);var o=t.O;bool relocate=o.Box!=t.Pos||o.Floating!=(t.Slot!=0);bool pop=t.UsePop&&t.Slot!=0;bool fromAbove=zoom&&t.Slot==2;if(o.Pop!=pop||o.FromAbove!=fromAbove){o.Stop();relocate=true;}o.Box=t.Pos;o.Floating=t.Slot!=0;o.Pop=pop;o.FromAbove=fromAbove;
    if((want&&(!o.On||relocate||now-t.Validate<5))||(!want&&o.On&&W.Pinned(o.Handle)!=pin))o.Order(pin);
    bool hot=o.VisibleBox.Contains(p.X,p.Y)&&UnderTarget(t.H,o,p);float aa=over||o.Down?1f:pin&&t.Slot==0?0.62f:0f,ss=pin?1:0,hh=hot?1:0;float a=o.Alpha,b=o.State,c=o.Hover;bool wasHot=o.Hot;o.Hot=hot;
    float prevLift=o.Lift;bool pending;

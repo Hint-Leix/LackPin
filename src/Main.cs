@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 using System.Reflection;
 [assembly: AssemblyTitle("LackPin")]
 [assembly: AssemblyProduct("LackPin")]
-[assembly: AssemblyVersion("0.2.3.0")]
+[assembly: AssemblyVersion("0.2.4.0")]
 namespace LackPin {
 static class Program {
  [DllImport("user32")] static extern bool AllowSetForegroundWindow(uint pid);
